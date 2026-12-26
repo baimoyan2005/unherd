@@ -8,6 +8,8 @@ Unherd is a daily trivia game built for [Pollinations Quest #23934](https://gith
 
 ![Unherd screenshot](screenshot.png)
 
+![A settled edition: total, rank, and the herds each answer landed in](screenshot-result.png)
+
 ## Play
 
 **https://baimoyan2005.github.io/unherd/**
