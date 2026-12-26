@@ -1,0 +1,1237 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unherd — the rarest right answer wins</title>
+    <meta name="description" content="A daily trivia game. Everyone gets the same five open questions, answers are typed free-hand, and the rarer your right answer, the more it pays." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0912'/%3E%3Ccircle cx='20' cy='20' r='5' fill='%23ffffff' fill-opacity='.3'/%3E%3Ccircle cx='44' cy='20' r='5' fill='%23ffffff' fill-opacity='.3'/%3E%3Ccircle cx='20' cy='44' r='5' fill='%23ffffff' fill-opacity='.3'/%3E%3Ccircle cx='44' cy='44' r='7' fill='%23c9f75a'/%3E%3C/svg%3E" />
+    <style>
+        :root {
+            --bg: #0b0912;
+            --ink: #f5f1ea;
+            --muted: #a39db8;
+            --faint: rgba(255, 255, 255, 0.45);
+            --line: rgba(255, 255, 255, 0.1);
+            --line-strong: rgba(255, 255, 255, 0.18);
+            --glass: linear-gradient(160deg, rgba(255, 255, 255, 0.078), rgba(255, 255, 255, 0.024));
+            --lime: #c9f75a;
+            --aqua: #5fe3c4;
+            --amber: #ffb454;
+            --rose: #ff6b8b;
+            --violet: #9a85ff;
+            --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+            --sans: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; min-height: 100%; }
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--sans);
+            font-size: 16px;
+            line-height: 1.55;
+            padding: 20px clamp(16px, 3vw, 44px) 36px;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        [hidden] { display: none !important; }
+        .mono { font-family: var(--mono); }
+
+        .bg { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+            background:
+                radial-gradient(900px 540px at 88% -12%, rgba(124, 92, 255, 0.34), transparent 62%),
+                radial-gradient(780px 500px at -10% 12%, rgba(201, 247, 90, 0.13), transparent 60%),
+                radial-gradient(900px 640px at 52% 118%, rgba(255, 107, 139, 0.13), transparent 64%),
+                #0b0912;
+        }
+        .bg::after { content: ""; position: absolute; inset: 0; opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 160px 160px;
+        }
+
+        /* ---------- header ---------- */
+        header.top { max-width: 1120px; margin: 0 auto 6px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); }
+        .brand svg { width: 26px; height: 26px; display: block; }
+        .brand-word { font-family: var(--serif); font-size: 23px; letter-spacing: -0.01em; }
+        .brand-word span { color: var(--lime); }
+        .brand-sub { margin-left: 4px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; }
+        .conn-wrap { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 3px 10px 3px 9px; border-radius: 999px;
+            background: #f4f1e4; box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(201, 247, 90, 0.55); }
+        .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: #b9b3c9; box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06); transition: 0.3s; flex: none; }
+        .conn-dot.on { background: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.18), 0 0 10px rgba(22, 163, 74, 0.6); }
+        polli-connect { display: inline-block; font-family: var(--sans); }
+
+        main { max-width: 1120px; margin: 0 auto; }
+        .view { animation: viewIn 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+        .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 24px;
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+
+        .eyebrow { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.18em; color: var(--lime); text-transform: uppercase; }
+        .eyebrow .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--lime); margin-right: 8px; vertical-align: 1px; }
+
+        .btn { appearance: none; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.06); color: var(--ink);
+            font: inherit; font-weight: 600; font-size: 15px; padding: 12px 22px; border-radius: 999px; cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s; white-space: nowrap; }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.28); }
+        .btn:active:not(:disabled) { transform: translateY(0); }
+        .btn:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+        .btn.primary { background: linear-gradient(135deg, #dcff7c 0%, #b6ee42 55%, #97dd2a 100%); color: #11170a; border-color: transparent;
+            box-shadow: 0 14px 34px -14px rgba(201, 247, 90, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+        .btn.primary:hover:not(:disabled) { background: linear-gradient(135deg, #e6ff92 0%, #c2f555 55%, #a4e63a 100%); }
+        .btn.big { font-size: 16px; padding: 15px 30px; }
+        .btn.ghost { background: transparent; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+        .chip { display: inline-block; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.15em; text-transform: uppercase;
+            padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); color: var(--muted); background: rgba(255, 255, 255, 0.04); }
+
+        /* ---------- lobby ---------- */
+        .hero { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: clamp(24px, 4vw, 56px); align-items: center; padding: clamp(26px, 4.4vw, 58px) 0 14px; }
+        h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(38px, 5.4vw, 74px); line-height: 1.01; letter-spacing: -0.022em; margin: 16px 0 20px; }
+        h1 em { font-style: italic; color: var(--lime); }
+        .lede { color: var(--muted); font-size: 17.5px; max-width: 48ch; margin: 0 0 30px; }
+        .lede strong { color: var(--ink); font-weight: 600; }
+        .cta-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .hint { color: var(--faint); font-size: 13px; max-width: 34ch; line-height: 1.45; }
+        .today-line { margin-top: 18px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+        .today-line b { color: var(--lime); font-weight: 600; }
+
+        .specimen { padding: 24px 24px 20px; transform: rotate(0.6deg); position: relative; }
+        .specimen::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+            background: radial-gradient(340px 160px at 88% 0%, rgba(201, 247, 90, 0.14), transparent 70%); }
+        .spec-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .spec-top .mono { font-size: 10.5px; letter-spacing: 0.16em; color: var(--muted); }
+        .spec-q { font-family: var(--serif); font-size: clamp(22px, 2.4vw, 28px); line-height: 1.18; margin: 16px 0 14px; letter-spacing: -0.01em; }
+        .spec-rows { list-style: none; margin: 0; padding: 0; }
+        .spec-rows li { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px dashed rgba(255, 255, 255, 0.1); }
+        .sp-name { font-size: 14.5px; font-weight: 600; }
+        .sp-bar { display: block; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+        .sp-bar b { display: block; height: 100%; border-radius: 99px; background: var(--c); box-shadow: 0 0 10px var(--c); transform-origin: left center; animation: barIn 0.9s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        .spec-rows li:nth-child(2) .sp-bar b { animation-delay: 0.5s; }
+        .spec-rows li:nth-child(3) .sp-bar b { animation-delay: 0.65s; }
+        .spec-rows li:nth-child(4) .sp-bar b { animation-delay: 0.8s; }
+        @keyframes barIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        .sp-pts { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--c); text-align: right; }
+        .spec-foot { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); color: var(--faint); font-size: 12.5px; }
+
+        .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 30px 0 0; }
+        .rule { padding: 20px 22px 18px; border-radius: 20px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.028); }
+        .rule .n { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--lime); }
+        .rule h3 { font-family: var(--serif); font-weight: 500; font-size: 20px; margin: 8px 0 6px; letter-spacing: -0.01em; }
+        .rule p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+
+        .archive { margin: 30px 0 6px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .archive .label { font-size: 10.5px; letter-spacing: 0.18em; color: var(--muted); }
+        .arch-list { display: flex; gap: 8px; flex-wrap: wrap; }
+        .arch { appearance: none; font: inherit; font-size: 13px; color: var(--muted); background: rgba(255, 255, 255, 0.045);
+            border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; transition: 0.2s; }
+        .arch:hover { color: var(--ink); border-color: var(--line-strong); transform: translateY(-1px); }
+        .arch b { color: var(--lime); font-weight: 600; font-family: var(--mono); font-size: 12px; margin-left: 5px; }
+        .arch:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+        /* ---------- loading ---------- */
+        .load-card { max-width: 620px; margin: clamp(30px, 7vh, 90px) auto 0; padding: clamp(26px, 4vw, 44px); }
+        .load-title { font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 3.6vw, 42px); letter-spacing: -0.015em; line-height: 1.1; margin: 14px 0 24px; }
+        .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+        .stages li { display: flex; align-items: center; gap: 12px; color: rgba(255, 255, 255, 0.38); font-size: 14.5px; transition: color 0.3s; }
+        .stages i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); flex: none; transition: 0.3s; }
+        .stages li[data-state="active"] { color: var(--ink); }
+        .stages li[data-state="active"] i { background: var(--lime); box-shadow: 0 0 0 4px rgba(201, 247, 90, 0.16), 0 0 14px rgba(201, 247, 90, 0.7); animation: pulse 1.25s ease-in-out infinite; }
+        .stages li[data-state="done"] { color: var(--muted); }
+        .stages li[data-state="done"] i { background: var(--aqua); }
+        @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.72); opacity: 0.6; } }
+        .load-foot { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 11px; letter-spacing: 0.04em; color: var(--faint); }
+        .load-err { margin-top: 16px; color: var(--rose); font-size: 14.5px; }
+        #loadRetry { margin-top: 14px; }
+
+        /* ---------- play ---------- */
+        .play-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 820px; margin: clamp(22px, 4vh, 48px) auto 16px; }
+        .ticks { display: flex; gap: 6px; }
+        .ticks i { width: 34px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); transition: 0.3s; }
+        .ticks i.done { background: var(--lime); }
+        .ticks i.now { background: linear-gradient(90deg, var(--lime), rgba(201, 247, 90, 0.35)); }
+        #qCounter { font-size: 11px; letter-spacing: 0.18em; color: var(--muted); }
+        .qwrap { max-width: 820px; margin: 0 auto; padding: clamp(24px, 4vw, 46px); }
+        .qwrap.pop { animation: qPop 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        @keyframes qPop { from { opacity: 0; transform: translateY(12px) scale(0.99); } to { opacity: 1; transform: none; } }
+        .qtext { font-family: var(--serif); font-weight: 500; font-size: clamp(28px, 4.4vw, 50px); line-height: 1.07; letter-spacing: -0.02em; margin: 16px 0 28px; }
+        .field { display: flex; align-items: center; gap: 12px; background: rgba(0, 0, 0, 0.26); border: 1px solid var(--line-strong); border-radius: 18px; padding: 4px 18px 4px 4px; transition: border-color 0.2s, box-shadow 0.2s; }
+        .field:focus-within { border-color: rgba(201, 247, 90, 0.6); box-shadow: 0 0 0 4px rgba(201, 247, 90, 0.12); }
+        .field input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--ink); font: inherit; font-size: clamp(19px, 2.4vw, 24px); padding: 15px 12px 15px 16px; font-weight: 500; }
+        .field input::placeholder { color: rgba(255, 255, 255, 0.3); font-weight: 400; }
+        .count { font-size: 12px; color: var(--faint); }
+        .field.shake { animation: shake 0.3s; border-color: var(--rose); }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+        .play-actions { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+        .fine { margin: 18px 0 0; color: var(--faint); font-size: 12.5px; }
+        .play-note { text-align: center; color: var(--faint); font-size: 12.5px; max-width: 56ch; margin: 18px auto 0; }
+
+        /* ---------- result ---------- */
+        .res-head { padding: clamp(24px, 3.6vw, 40px) 0 6px; }
+        .res-score { display: flex; align-items: flex-end; gap: clamp(16px, 3vw, 34px); flex-wrap: wrap; margin-top: 12px; }
+        .res-total { font-family: var(--serif); font-size: clamp(76px, 12vw, 148px); line-height: 0.86; letter-spacing: -0.045em; color: var(--lime); text-shadow: 0 0 60px rgba(201, 247, 90, 0.25); }
+        .res-total small { font-family: var(--mono); font-size: clamp(14px, 1.6vw, 20px); letter-spacing: 0; color: var(--muted); margin-left: 6px; }
+        .res-meta { padding-bottom: 10px; }
+        .rank-badge { display: inline-block; font-family: var(--mono); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #11170a; background: var(--lime); border-radius: 999px; padding: 6px 14px; font-weight: 700; }
+        .res-tag { font-family: var(--serif); font-style: italic; font-size: clamp(19px, 2.2vw, 25px); color: var(--ink); margin-top: 10px; opacity: 0.92; }
+        .res-actions { display: flex; gap: 10px; margin: 22px 0 8px; flex-wrap: wrap; }
+
+        .rcard { padding: clamp(20px, 2.8vw, 32px); margin-top: 16px; }
+        .rc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .rc-top .mono { font-size: 11px; letter-spacing: 0.16em; color: var(--muted); }
+        .rc-q { font-family: var(--serif); font-weight: 500; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.14; letter-spacing: -0.012em; margin: 10px 0 16px; }
+        .rc-you { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
+        .rc-you .lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.15em; color: var(--muted); flex: none; }
+        .rc-you .ans { font-weight: 600; font-size: 17px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .rc-you .pts { font-family: var(--mono); font-weight: 700; font-size: 16px; flex: none; }
+        .rc-you.ok { border-color: rgba(201, 247, 90, 0.34); background: rgba(201, 247, 90, 0.07); }
+        .rc-you.ok .pts { color: var(--lime); }
+        .rc-you.bad { border-color: rgba(255, 107, 139, 0.32); background: rgba(255, 107, 139, 0.07); }
+        .rc-you.bad .pts { color: var(--rose); }
+        .rc-you.bad .ans { color: rgba(255, 255, 255, 0.62); text-decoration: line-through; text-decoration-color: rgba(255, 107, 139, 0.6); }
+        .rc-you.pass .ans { color: var(--faint); font-weight: 400; }
+        .rc-you.pass .pts { color: var(--faint); }
+
+        .groups { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; }
+        .grp { display: grid; grid-template-columns: minmax(0, 1.15fr) 40px minmax(50px, 1fr) 78px; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 11px; border: 1px solid transparent; }
+        .grp.mine { background: rgba(255, 255, 255, 0.055); border-color: rgba(255, 255, 255, 0.17); }
+        .grp.rarest { background: rgba(201, 247, 90, 0.065); border-color: rgba(201, 247, 90, 0.26); }
+        .g-name { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+        .g-name .you { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em; color: var(--lime); border: 1px solid rgba(201, 247, 90, 0.45); border-radius: 99px; padding: 2px 7px; margin-left: 8px; vertical-align: 1px; }
+        .g-size { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+        .g-bar { display: block; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+        .g-bar b { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+        .g-pts { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--c); text-align: right; white-space: nowrap; }
+        .rc-foot { margin: 14px 0 0; color: var(--faint); font-size: 12.5px; }
+
+        .sec { font-size: 11px; letter-spacing: 0.18em; color: var(--muted); margin: 38px 0 12px; font-weight: 400; }
+        .table { display: grid; gap: 6px; }
+        .trow { display: grid; grid-template-columns: 34px minmax(0, 1fr) 56px; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 11px; }
+        .trow.you { background: rgba(201, 247, 90, 0.08); border: 1px solid rgba(201, 247, 90, 0.28); }
+        .trow .pos { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+        .trow .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .trow .nm { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .trow .tb { flex: 1; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); overflow: hidden; min-width: 30px; }
+        .trow .tb b { display: block; height: 100%; border-radius: 99px; background: var(--c, rgba(255, 255, 255, 0.28)); }
+        .trow .tt { font-family: var(--mono); font-size: 13.5px; text-align: right; font-weight: 700; }
+        .trow.you .tt { color: var(--lime); }
+        .return { margin: 34px 0 0; color: var(--faint); font-size: 13px; }
+
+        footer { max-width: 1120px; margin: 54px auto 0; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--faint); font-size: 12.5px; }
+        footer a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted rgba(255, 255, 255, 0.28); }
+        footer a:hover { color: var(--ink); }
+        footer code { font-family: var(--mono); font-size: 11.5px; }
+
+        .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px); background: #16131f; color: var(--ink); border: 1px solid var(--line-strong);
+            padding: 11px 20px; border-radius: 999px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 20; box-shadow: 0 18px 40px -18px #000; }
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+        @media (max-width: 880px) {
+            .hero { grid-template-columns: 1fr; padding-top: 26px; }
+            .specimen { transform: none; }
+            .rules { grid-template-columns: 1fr; }
+            .grp { grid-template-columns: minmax(0, 1fr) 34px 72px; }
+            .grp .g-bar { display: none; }
+            .brand-sub { display: none; }
+        }
+        @media (max-width: 520px) {
+            header.top { flex-wrap: wrap; }
+            .play-top { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .res-total { font-size: 82px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg" aria-hidden="true"></div>
+
+    <header class="top">
+        <a class="brand" href="./" aria-label="Unherd home">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="5" cy="5" r="2" fill="rgba(255,255,255,.3)" />
+                <circle cx="12" cy="5" r="2" fill="rgba(255,255,255,.3)" />
+                <circle cx="19" cy="5" r="2" fill="rgba(255,255,255,.3)" />
+                <circle cx="5" cy="12" r="2" fill="rgba(255,255,255,.3)" />
+                <circle cx="12" cy="12" r="2" fill="rgba(255,255,255,.3)" />
+                <circle cx="19" cy="12" r="2" fill="rgba(255,255,255,.3)" />
+                <circle cx="5" cy="19" r="2" fill="rgba(255,255,255,.3)" />
+                <circle cx="12" cy="19" r="2" fill="rgba(255,255,255,.3)" />
+                <circle cx="19" cy="19" r="2.9" fill="#c9f75a" />
+            </svg>
+            <span class="brand-word">unherd<span>.</span></span>
+            <span class="brand-sub">daily rarity trivia</span>
+        </a>
+        <div class="conn-wrap">
+            <span class="conn-dot" id="connDot" title="Pollinations connection"></span>
+            <polli-connect id="connect" budget="2" expiry="7" models="text" label="Connect Pollinations"></polli-connect>
+        </div>
+    </header>
+
+    <main>
+        <!-- ============ LOBBY ============ -->
+        <section id="view-lobby" class="view">
+            <div class="hero">
+                <div class="hero-copy">
+                    <div class="eyebrow"><span class="dot"></span>Daily edition · <span id="lobbyDate">—</span></div>
+                    <h1>Everyone answers the same five. The <em>rarest</em> right answer wins.</h1>
+                    <p class="lede">
+                        Unherd is a daily trivia game with no multiple choice and nowhere to hide. Type the answer
+                        nobody else will think of — then watch <strong>the crowd</strong> answer the very same questions
+                        and see what your nerve was worth.
+                    </p>
+                    <div class="cta-row">
+                        <button id="playBtn" class="btn primary big" type="button">Play today's edition</button>
+                        <span id="playHint" class="hint">Connect Pollinations above to play. Each edition costs about $0.004 of your own balance — quest credit works.</span>
+                    </div>
+                    <div id="todayLine" class="today-line" hidden></div>
+                </div>
+
+                <aside class="specimen glass" aria-hidden="true">
+                    <div class="spec-top">
+                        <span class="mono">SPECIMEN · Q1</span>
+                        <span class="chip">Geography</span>
+                    </div>
+                    <p class="spec-q">Name a country that borders France.</p>
+                    <ul class="spec-rows">
+                        <li style="--c:#c9f75a"><span class="sp-name">Andorra</span><i class="sp-bar"><b style="width:100%"></b></i><span class="sp-pts">100</span></li>
+                        <li style="--c:#5fe3c4"><span class="sp-name">Spain</span><i class="sp-bar"><b style="width:50%"></b></i><span class="sp-pts">50</span></li>
+                        <li style="--c:#ffb454"><span class="sp-name">Germany</span><i class="sp-bar"><b style="width:33%"></b></i><span class="sp-pts">33</span></li>
+                        <li style="--c:#ff6b8b"><span class="sp-name">Italy</span><i class="sp-bar"><b style="width:25%"></b></i><span class="sp-pts">25</span></li>
+                    </ul>
+                    <p class="spec-foot">Your points = 100 ÷ the number of players who gave the same answer.</p>
+                </aside>
+            </div>
+
+            <div class="rules">
+                <div class="rule">
+                    <div class="n">01 — THE QUESTIONS</div>
+                    <h3>Same five for everyone</h3>
+                    <p>Each morning a text model drafts open questions with many valid answers — then freezes them for the day. No list to pick from; you type.</p>
+                </div>
+                <div class="rule">
+                    <div class="n">02 — THE CROWD</div>
+                    <h3>Eight players answer too</h3>
+                    <p>An obvious one, a show-off, a minimalist, a contrarian. Eight simulated players answer the same five questions in character — and they get some wrong.</p>
+                </div>
+                <div class="rule">
+                    <div class="n">03 — THE PAYOUT</div>
+                    <h3>Rarity pays</h3>
+                    <p>Alone with your answer: 100. Two of you: 50. All nine: 11. A wrong or blank answer scores zero. 500 is a perfect edition.</p>
+                </div>
+            </div>
+
+            <div class="archive">
+                <span class="mono label">EARLIER EDITIONS</span>
+                <div id="archiveList" class="arch-list"></div>
+            </div>
+        </section>
+
+        <!-- ============ LOADING ============ -->
+        <section id="view-load" class="view" hidden>
+            <div class="load-card glass">
+                <div class="eyebrow"><span class="dot"></span>Unherd · <span id="loadDate">—</span></div>
+                <h2 class="load-title" id="loadTitle">Drafting today's edition…</h2>
+                <ul class="stages">
+                    <li id="stDraft" data-state="active"><i></i><span>Questions drafted by the editor, then vetted for a real spread of answers</span></li>
+                    <li id="stCrowd" data-state="pending"><i></i><span>Eight players answer the very same five</span></li>
+                    <li id="stJudge" data-state="pending"><i></i><span>Every answer fact-checked and grouped into herds</span></li>
+                </ul>
+                <p class="load-foot" id="loadFoot">≈8 small calls on openai/gpt-5.4-nano · about $0.004, paid from your own balance</p>
+                <p class="load-err" id="loadErr" hidden></p>
+                <button id="loadRetry" class="btn" type="button" hidden>Try again</button>
+            </div>
+        </section>
+
+        <!-- ============ PLAY ============ -->
+        <section id="view-play" class="view" hidden>
+            <div class="play-top">
+                <div class="ticks" id="ticks" aria-hidden="true"></div>
+                <span class="mono" id="qCounter">QUESTION 1 / 5</span>
+            </div>
+            <div class="qwrap glass" id="qwrap">
+                <div class="qhead"><span class="chip" id="qTopic">—</span></div>
+                <h2 class="qtext" id="qText"></h2>
+                <form id="answerForm" autocomplete="off" novalidate>
+                    <div class="field" id="field">
+                        <input id="answerInput" type="text" maxlength="40" placeholder="Type your answer…" aria-label="Your answer" spellcheck="false" />
+                        <span class="count mono" id="charCount">0/40</span>
+                    </div>
+                    <div class="play-actions">
+                        <button class="btn primary big" id="submitBtn" type="submit">Lock it in →</button>
+                        <button class="btn ghost" id="passBtn" type="button">Pass</button>
+                    </div>
+                    <p class="fine">1–3 words · spelling doesn't matter, facts do · a wrong answer scores zero</p>
+                </form>
+            </div>
+            <p class="play-note">Everyone gets these same five questions today. The crowd is answering them at the same time — you just can't see them yet.</p>
+        </section>
+
+        <!-- ============ RESULT ============ -->
+        <section id="view-result" class="view" hidden>
+            <div class="res-head">
+                <div class="eyebrow"><span class="dot"></span>Edition · <span id="resDate">—</span></div>
+                <div class="res-score">
+                    <div class="res-total"><span id="resTotal">0</span><small>/500</small></div>
+                    <div class="res-meta">
+                        <div class="rank-badge" id="resRank">—</div>
+                        <div class="res-tag" id="resTag"></div>
+                    </div>
+                </div>
+                <div class="res-actions">
+                    <button id="copyBtn" class="btn" type="button">Copy result</button>
+                    <button id="homeBtn" class="btn ghost" type="button">Back to the lobby</button>
+                </div>
+            </div>
+            <div id="resCards"></div>
+            <h3 class="mono sec">THE TABLE · EVERYONE WHO PLAYED</h3>
+            <div id="resTable" class="table"></div>
+            <p class="return">A new edition is drafted every morning. Earlier editions are in the lobby.</p>
+        </section>
+    </main>
+
+    <footer>
+        <span>
+            Built with
+            <a href="https://pollinations.ai/?ref=badge" target="_blank" rel="noopener">pollinations.ai</a>
+            · your sign-in, your balance · runs on <code>openai/gpt-5.4-nano</code>
+        </span>
+        <span>Quest #23934 entry · <a href="https://github.com/baimoyan2005/unherd" target="_blank" rel="noopener">source on GitHub</a></span>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.54/dist/connect.js"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            /* ============================================================
+               CONFIG
+               ============================================================ */
+            var MODEL = "openai/gpt-5.4-nano";
+            var ENDPOINT = "https://gen.pollinations.ai/v1/chat/completions";
+            var MAX_LEN = 40;
+            var LS_ED = "unherd:v1:ed:";
+            var LS_PLAYED = "unherd:v1:played";
+
+            var CROWD = [
+                { name: "The Obvious", style: "always types the first classic answer anyone would think of" },
+                { name: "The Show-off", style: "picks a real but obscure answer, to impress" },
+                { name: "The Minimalist", style: "types the shortest possible correct answer" },
+                { name: "The Overthinker", style: "picks something slightly unusual but clearly valid" },
+                { name: "The Casual", style: "answers from what they remember from school" },
+                { name: "The Neighbour", style: "answers with the famous example from everyday life" },
+                { name: "The Contrarian", style: "avoids whatever a crowd would say, if a valid alternative exists" },
+                { name: "The Wildcard", style: "takes a risky, less famous pick that is still true" }
+            ];
+
+            var Q_SYS = [
+                "You are the head question editor of UNHERD, a daily trivia game: every player answers the same five open",
+                "questions; answers are typed in free text; a correct answer earns more the fewer players gave it.",
+                "You write questions where the obvious answer is easy to guess and a clever player can still find a rarer valid one."
+            ].join(" ");
+
+            function qUser(date) {
+                return [
+                    "Write ten candidate questions for the UNHERD edition dated " + date + ".",
+                    "",
+                    "THE ONE RULE FOR A GOOD QUESTION: it must have between 8 and 40 clearly valid answers of the same kind.",
+                    "Before writing a question, count in your head how many valid answers you could name yourself right now.",
+                    "If that count is below 10, do not write that question at all.",
+                    "- Too narrow (only 2-5 valid answers): the whole crowd gives the same answer and nothing is rare. BAD.",
+                    "- Too broad (100+ valid answers): players cannot tell what counts and the rarest answers are random trivia. BAD.",
+                    "- Just right (8-40): a handful of obvious answers every crowd picks, plus a longer tail of valid ones only a",
+                    "  sharp player thinks of. Every listed answer must be easy to check as factually right or wrong.",
+                    "",
+                    "GOOD QUESTIONS (write in this spirit, not these exact ones):",
+                    '- "Name a country that borders France." -> Spain and Italy are obvious; Andorra, Monaco or Brazil are rare.',
+                    '- "Name a film that has won the Academy Award for Best Picture."',
+                    '- "Name a chemical element whose symbol is one letter."',
+                    '- "Name a language that is an official language of India."',
+                    '- "Name a pasta shape."',
+                    '- "Name a club that has won the English Premier League."',
+                    '- "Name a board game in the Hasbro catalogue."',
+                    "",
+                    "BAD QUESTIONS (never write anything like these):",
+                    '- "Name a chemical element." -> too broad, 118 answers.',
+                    '- "Name a movie rating in the MPA system." -> too narrow, only 5 answers.',
+                    '- "Name a country." -> too broad and shapeless.',
+                    '- "Name a number between one and ten." -> pointless, no facts to check.',
+                    "",
+                    "ALSO:",
+                    "- The ten candidates cover ten different topics from: Geography, Food & Drink, Science & Nature, Film & Music,",
+                    "  Sport, Words & Language, History, Art & Design, Technology, Everyday Objects. Put the topic in each question's topic field.",
+                    "- Each question is ONE short sentence in English ending with a question mark, phrased like the good examples",
+                    '  ("Name a ..."). No yes/no questions. No dates, no numbers, no "who" questions.',
+                    "- Answers must be 1-3 words. Do not mention the rules, the rarity or the answer count inside a question.",
+                    "- Avoid 'tiny club' questions with only 3-6 possible answers (e.g. 'Name a mammal that lays eggs',",
+                    "  'Name a Grand Slam tournament', 'Name a Baltic country'): those are drops, not questions.",
+                    "",
+                    'Reply with ONLY this JSON, no markdown, no commentary: {"questions":[{"topic":"Geography","text":"Name a ...?"}, ... 10 items]}'
+                ].join("\n");
+            }
+
+            var CRITIC_SYS = [
+                "You are the senior editor of UNHERD, a daily trivia game: every player answers the same five open questions in",
+                "free text, and a correct answer scores more the fewer players gave it. A good question has between 8 and 40",
+                "clearly valid answers: a few obvious ones everyone will type, plus a longer tail of valid ones a sharp player",
+                "can find. Judge each candidate question strictly on that."
+            ].join(" ");
+
+            function criticUser(cands) {
+                return [
+                    "CANDIDATES:",
+                    cands.map(function (q, i) { return i + ". " + q.text; }).join("\n"),
+                    "",
+                    "For each candidate: first silently list the clearly valid answers you can name without looking anything up.",
+                    "n = how many you got. verdict = 'keep' only if n is between 8 and 40, every answer is a short fact that",
+                    "can be checked right or wrong, and the question is not about one tiny closed set (a set of 4-6 things like",
+                    "'Grand Slam tournaments' or 'mammals that lay eggs' is a drop). Otherwise 'drop'. Be strict: if you had to",
+                    "stretch to reach 8, or if a sharp player could list 40+ answers, it is a drop.",
+                    'Reply ONLY JSON: {"judged":[{"i":0,"n":25,"verdict":"keep"}, ... one per candidate]}'
+                ].join("\n");
+            }
+
+            var CROWD_SYS = [
+                "You simulate the crowd for UNHERD, a daily trivia game. Every player answers the same open questions; a correct",
+                "answer scores more the fewer players gave it. You play eight different players, each with a different answering",
+                "style. Every answer must be a real, factually correct answer to the question, typed the way a normal person would",
+                "type it: 1-3 words, no sentence, no explanation."
+            ].join(" ");
+
+            function crowdUser(qs) {
+                return [
+                    "QUESTIONS:",
+                    qs.map(function (q, i) { return (i + 1) + ". " + q.text; }).join("\n"),
+                    "",
+                    "THE EIGHT PLAYERS:",
+                    CROWD.map(function (c, i) { return "P" + (i + 1) + " " + c.name + ": " + c.style + "."; }).join("\n"),
+                    "",
+                    "Each player answers all five questions in character, in the same order. Return ONLY this JSON, no markdown:",
+                    '{"players":[{"p":1,"a":["answer to q1","answer to q2","answer to q3","answer to q4","answer to q5"]}, ... for p 1 to 8]}'
+                ].join("\n");
+            }
+
+            var JUDGE_SYS = [
+                "You are the fact-checker for UNHERD, a daily trivia game. For each answer you decide two things.",
+                "1. ok: true only if the answer is factually correct AND really answers the question. A wrong fact, a vague",
+                "category instead of an example, or a partial answer is false. Spelling slips and missing accents are fine.",
+                "2. key: one canonical lowercase key for the answer. Two answers that mean the same thing MUST get the same key,",
+                "even if worded differently. Use the simplest everyday name as the key ('Duck-billed platypus' and 'Platypus' ->",
+                "'platypus'; 'USA', 'US', 'United States' and 'America' -> 'united states'; 'España' and 'Spain' -> 'spain';",
+                "'The Godfather' and 'Godfather' -> 'godfather'). Wrong answers still get a key made from their own text."
+            ].join(" ");
+
+            function judgeUser(qtext, items) {
+                return [
+                    "QUESTION: " + qtext,
+                    "",
+                    "ANSWERS:",
+                    items.map(function (a, i) { return i + ". " + a; }).join("\n"),
+                    "",
+                    'Return ONLY this JSON, no markdown: {"verdicts":[{"i":0,"ok":true,"key":"..."}, ... one object for every answer, same i numbers]}'
+                ].join("\n");
+            }
+
+            /* ============================================================
+               SMALL HELPERS
+               ============================================================ */
+            function $(id) { return document.getElementById(id); }
+            function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+            function esc(s) {
+                return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+                });
+            }
+            function pad(n) { return n < 10 ? "0" + n : "" + n; }
+            function isoOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+            function dateOf(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+            function seedOf(iso) { return parseInt(iso.replace(/-/g, ""), 10); }
+            var WD = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+            var MO = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+            function prettyDate(iso) { var d = dateOf(iso); return WD[d.getDay()] + " " + d.getDate() + " " + MO[d.getMonth()] + " " + d.getFullYear(); }
+            function shortDate(iso) { var d = dateOf(iso); return d.getDate() + " " + MO[d.getMonth()].charAt(0) + MO[d.getMonth()].slice(1).toLowerCase(); }
+            function ordinal(n) {
+                var s = ["th", "st", "nd", "rd"], v = n % 100;
+                return n + (s[(v - 20) % 10] || s[v] || s[0]);
+            }
+            function shiftIso(iso, days) { var d = dateOf(iso); d.setDate(d.getDate() + days); return isoOf(d); }
+            function toast(msg) {
+                var t = $("toast");
+                t.textContent = msg;
+                t.classList.add("show");
+                clearTimeout(toast._t);
+                toast._t = setTimeout(function () { t.classList.remove("show"); }, 1900);
+            }
+            function grabJson(text) {
+                var s = String(text || "").trim();
+                s = s.replace(/^```[a-z]*\s*/i, "").replace(/```\s*$/i, "").trim();
+                var a = s.indexOf("{"), b = s.lastIndexOf("}");
+                if (a < 0 || b < a) throw new Error("no json");
+                var raw = s.slice(a, b + 1);
+                try { return JSON.parse(raw); } catch (e) { /* try a repair pass */ }
+                try { return JSON.parse(raw.replace(/,\s*([}\]])/g, "$1")); } catch (e) { /* give up */ }
+                throw new Error("bad json");
+            }
+            function AppError(message) { this.name = "AppError"; this.message = message; }
+            AppError.prototype = Object.create(Error.prototype);
+
+            /* ============================================================
+               STATE + STORAGE
+               ============================================================ */
+            var state = { key: null, today: isoOf(new Date()), edition: null, questions: null, crowd: null, crowdPromise: null, answers: [], idx: 0, view: "lobby", result: null };
+
+            function loadPlayed() { try { return JSON.parse(localStorage.getItem(LS_PLAYED) || "{}") || {}; } catch (e) { return {}; } }
+            function savePlayed(o) { try { localStorage.setItem(LS_PLAYED, JSON.stringify(o)); } catch (e) { /* private mode */ } }
+            function loadEd(iso) { try { return JSON.parse(localStorage.getItem(LS_ED + iso) || "null"); } catch (e) { return null; } }
+            function saveEd(iso, v) { try { localStorage.setItem(LS_ED + iso, JSON.stringify(v)); } catch (e) { /* ignore */ } }
+
+            /* ============================================================
+               CONNECTION (polli-connect)
+               ============================================================ */
+            var connectEl = $("connect");
+            var connDot = $("connDot");
+
+            function readKey() {
+                var k = null;
+                try { k = connectEl && connectEl.apiKey ? String(connectEl.apiKey) : null; } catch (e) { k = null; }
+                if (k !== state.key) {
+                    state.key = k;
+                    syncConn();
+                }
+            }
+            function syncConn() {
+                var on = Boolean(state.key);
+                connDot.classList.toggle("on", on);
+                if (state.view === "lobby") renderLobby();
+            }
+            if (connectEl) connectEl.addEventListener("change", readKey);
+            setInterval(readKey, 700);
+
+            /* ============================================================
+               MODEL CALLS
+               ============================================================ */
+            async function call(messages, opt) {
+                var lastErr = null;
+                for (var attempt = 0; attempt < 3; attempt++) {
+                    var res;
+                    try {
+                        res = await fetch(ENDPOINT, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.key },
+                            body: JSON.stringify({ model: MODEL, temperature: opt.temperature, max_tokens: opt.maxTokens, seed: opt.seed, messages: messages })
+                        });
+                    } catch (e) {
+                        lastErr = e;
+                        await sleep(700 * (attempt + 1));
+                        continue;
+                    }
+                    if (res.status === 401 || res.status === 403) {
+                        throw new AppError("Your Pollinations connection was rejected or expired. Reconnect your account in the top right, then try again.");
+                    }
+                    if (res.status === 402 || res.status === 429) {
+                        throw new AppError("Your Pollinations balance could not cover this round. Top up or reconnect your account, then try again.");
+                    }
+                    if (!res.ok) {
+                        lastErr = new Error("HTTP " + res.status);
+                        await sleep(700 * (attempt + 1));
+                        continue;
+                    }
+                    var data = await res.json().catch(function () { return null; });
+                    var raw = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+                    if (Array.isArray(raw)) raw = raw.map(function (p) { return typeof p === "string" ? p : (p && p.text) || ""; }).join("");
+                    if (typeof raw === "string" && raw.trim()) return raw;
+                    lastErr = new Error("empty reply");
+                    await sleep(500);
+                }
+                throw new AppError("Pollinations did not answer just now. Check your connection and try again.");
+            }
+
+            async function jsonCall(messages, opt, validate) {
+                for (var attempt = 0; attempt < 2; attempt++) {
+                    var raw = await call(messages, { seed: opt.seed + attempt, temperature: opt.temperature, maxTokens: opt.maxTokens });
+                    var obj;
+                    try { obj = grabJson(raw); } catch (e) { continue; }
+                    var ok = validate(obj);
+                    if (ok) return ok;
+                }
+                throw new AppError("The model returned something unreadable. Please try again.");
+            }
+
+            /* ============================================================
+               EDITION PIPELINE
+               ============================================================ */
+            function tidyQuestion(s) {
+                var t = String(s || "").replace(/\s+/g, " ").trim();
+                t = t.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+                if (!t) return "";
+                if (t.length > 110) t = t.slice(0, 108).trim() + "?";
+                if (!/\?$/.test(t)) t = t.replace(/[.!]+$/, "") + "?";
+                if (t.length < 12) return "";
+                return t.charAt(0).toUpperCase() + t.slice(1);
+            }
+
+            async function fetchQuestions(iso) {
+                var seed = seedOf(iso);
+                var cands = await jsonCall(
+                    [{ role: "system", content: Q_SYS }, { role: "user", content: qUser(iso) }],
+                    { seed: seed, temperature: 0.8, maxTokens: 700 },
+                    function (o) {
+                        if (!o || !Array.isArray(o.questions)) return null;
+                        var list = [];
+                        o.questions.forEach(function (q) {
+                            if (!q || typeof q.text !== "string") return;
+                            var text = tidyQuestion(q.text);
+                            if (!text) return;
+                            var topic = String(q.topic || "Mixed").replace(/\s+/g, " ").trim().slice(0, 26) || "Mixed";
+                            if (list.some(function (x) { return x.text.toLowerCase() === text.toLowerCase(); })) return;
+                            list.push({ topic: topic, text: text });
+                        });
+                        return list.length >= 8 ? list.slice(0, 10) : null;
+                    }
+                );
+
+                var judged = null;
+                try {
+                    judged = await jsonCall(
+                        [{ role: "system", content: CRITIC_SYS }, { role: "user", content: criticUser(cands) }],
+                        { seed: seed + 11, temperature: 0.1, maxTokens: 600 },
+                        function (o) {
+                            if (!o || !Array.isArray(o.judged)) return null;
+                            var map = {}, got = 0;
+                            o.judged.forEach(function (x) {
+                                if (!x || typeof x.i !== "number") return;
+                                var i = Math.round(x.i);
+                                if (i < 0 || i >= cands.length) return;
+                                map[i] = { n: Number(x.n) || 0, keep: /^keep/i.test(String(x.verdict || "").trim()) };
+                                got++;
+                            });
+                            return got >= Math.max(1, cands.length - 3) ? map : null;
+                        }
+                    );
+                } catch (e) { judged = null; }
+
+                if (!judged) {
+                    return cands.slice(0, 5);
+                }
+
+                var good = [], poor = [];
+                cands.forEach(function (q, i) {
+                    var j = judged[i];
+                    if (j && j.keep && j.n >= 8 && j.n <= 40) good.push(q);
+                    else poor.push({ q: q, dist: j ? Math.abs(j.n - 20) : 40 });
+                });
+
+                // First pass: keep at most one question per topic, in the editor's order.
+                var picked = [], usedTopic = {};
+                good.forEach(function (q) {
+                    var key = q.topic.toLowerCase().trim();
+                    if (picked.length < 5 && !usedTopic[key]) {
+                        usedTopic[key] = true;
+                        picked.push(q);
+                    }
+                });
+                // Second pass: any remaining vetted questions, then the least-bad dropped ones.
+                var spare = good.filter(function (q) { return picked.indexOf(q) < 0; });
+                poor.sort(function (a, b) { return a.dist - b.dist; });
+                while (picked.length < 5 && spare.length) picked.push(spare.shift());
+                while (picked.length < 5 && poor.length) picked.push(poor.shift().q);
+                return picked.slice(0, 5);
+            }
+
+            async function fetchCrowd(iso, qs) {
+                var seed = seedOf(iso) + 29;
+                return jsonCall(
+                    [{ role: "system", content: CROWD_SYS }, { role: "user", content: crowdUser(qs) }],
+                    { seed: seed, temperature: 0.75, maxTokens: 900 },
+                    function (o) {
+                        if (!o || !Array.isArray(o.players)) return null;
+                        var byP = {};
+                        o.players.forEach(function (p) { if (p && typeof p.p === "number" && Array.isArray(p.a)) byP[Math.round(p.p)] = p.a; });
+                        var res = [];
+                        for (var i = 1; i <= CROWD.length; i++) {
+                            var a = byP[i];
+                            if (!a || a.length < qs.length) return null;
+                            var ans = [];
+                            for (var k = 0; k < qs.length; k++) {
+                                var s = String(a[k] == null ? "" : a[k]).replace(/\s+/g, " ").trim().replace(/^["'“”]+|["'“”]+$/g, "");
+                                if (!s) return null;
+                                ans.push(s.slice(0, MAX_LEN));
+                            }
+                            res.push({ p: i, answers: ans });
+                        }
+                        return res;
+                    }
+                );
+            }
+
+            async function judgeOne(qtext, items, seed) {
+                var verdicts = await jsonCall(
+                    [{ role: "system", content: JUDGE_SYS }, { role: "user", content: judgeUser(qtext, items) }],
+                    { seed: seed, temperature: 0.1, maxTokens: 900 },
+                    function (o) {
+                        if (!o || !Array.isArray(o.verdicts)) return null;
+                        var out = new Array(items.length).fill(null), got = 0;
+                        o.verdicts.forEach(function (v) {
+                            if (!v || typeof v.i !== "number") return;
+                            var i = Math.round(v.i);
+                            if (i < 0 || i >= items.length) return;
+                            out[i] = { ok: v.ok === true, key: String(v.key == null ? "" : v.key) };
+                            got++;
+                        });
+                        return got >= Math.max(1, items.length - 1) ? out : null;
+                    }
+                );
+                return verdicts;
+            }
+
+            /* ============================================================
+               SCORING
+               ============================================================ */
+            function normKey(key, answer) {
+                var s = String(key || "").toLowerCase().trim();
+                if (!s) s = String(answer || "").toLowerCase();
+                s = s.replace(/[^a-z0-9\s\-']/g, " ").replace(/\s+/g, " ").trim();
+                return s.slice(0, 48) || "answer";
+            }
+
+            function scoreOne(q, i, pack) {
+                var items = pack.items, raw = pack.v, myIndex = pack.myIndex;
+                var verdicts = items.map(function (txt, k) {
+                    var e = raw[k] || { ok: true, key: "" };
+                    return { ok: !!e.ok, key: normKey(e.key, txt), text: txt };
+                });
+
+                var byKey = new Map();
+                verdicts.forEach(function (x, k) {
+                    if (!x.ok) return;
+                    if (!byKey.has(x.key)) byKey.set(x.key, []);
+                    byKey.get(x.key).push(k);
+                });
+
+                var groups = [];
+                byKey.forEach(function (members, key) {
+                    var label = members.map(function (k) { return verdicts[k].text; }).sort(function (a, b) { return a.length - b.length; })[0];
+                    groups.push({ key: key, label: label, members: members, size: members.length, points: Math.round(100 / members.length), mine: members.indexOf(myIndex) >= 0 });
+                });
+                groups.sort(function (a, b) {
+                    if (b.size !== a.size) return b.size - a.size;
+                    if (a.mine !== b.mine) return a.mine ? -1 : 1;
+                    return a.label.localeCompare(b.label);
+                });
+
+                var myOk = false, myPoints = 0;
+                if (myIndex >= 0) {
+                    var mv = verdicts[myIndex];
+                    myOk = mv.ok;
+                    if (myOk) {
+                        var mg = groups.filter(function (g) { return g.members.indexOf(myIndex) >= 0; })[0];
+                        myPoints = mg ? mg.points : 0;
+                    }
+                }
+                var memberPts = verdicts.map(function (x, k) {
+                    if (!x.ok) return 0;
+                    var g = groups.filter(function (gg) { return gg.members.indexOf(k) >= 0; })[0];
+                    return g ? g.points : 0;
+                });
+                var invalid = verdicts.filter(function (x) { return !x.ok; }).length;
+
+                return {
+                    q: q,
+                    myIndex: myIndex,
+                    myAnswer: myIndex >= 0 ? items[myIndex] : "",
+                    myOk: myOk,
+                    myPoints: myPoints,
+                    groups: groups.map(function (g) { return { label: g.label, size: g.size, points: g.points, mine: g.mine }; }),
+                    memberPts: memberPts,
+                    invalid: invalid
+                };
+            }
+
+            /* ============================================================
+               VIEWS
+               ============================================================ */
+            function show(name) {
+                state.view = name;
+                ["lobby", "load", "play", "result"].forEach(function (v) {
+                    $("view-" + v).hidden = v !== name;
+                });
+                window.scrollTo({ top: 0, behavior: "auto" });
+            }
+
+            function stage(which, st) {
+                var el = which === "draft" ? $("stDraft") : which === "crowd" ? $("stCrowd") : $("stJudge");
+                el.setAttribute("data-state", st);
+            }
+            function stageReset() {
+                stage("draft", "pending");
+                stage("crowd", "pending");
+                stage("judge", "pending");
+                $("loadErr").hidden = true;
+                $("loadRetry").hidden = true;
+            }
+            function loadFail(err, retry) {
+                $("loadTitle").textContent = "Something stalled.";
+                $("loadErr").hidden = false;
+                $("loadErr").textContent = (err && err.message) ? err.message : "Something went wrong. Please try again.";
+                var b = $("loadRetry");
+                b.hidden = false;
+                b.onclick = function () { b.hidden = true; $("loadErr").hidden = true; retry(); };
+            }
+
+            /* ============================================================
+               LOBBY
+               ============================================================ */
+            function renderLobby() {
+                state.today = isoOf(new Date());
+                var played = loadPlayed();
+                var todayDone = played[state.today];
+                $("lobbyDate").textContent = prettyDate(state.today).toUpperCase();
+
+                var btn = $("playBtn"), hint = $("playHint"), line = $("todayLine");
+                if (todayDone) {
+                    btn.textContent = "See today's result →";
+                    btn.disabled = false;
+                    hint.hidden = true;
+                    line.hidden = false;
+                    line.innerHTML = "Today's edition is locked. Your score: <b>" + todayDone.total + " / 500</b> · " + esc(ordinal(todayDone.rank)) + " of " + todayDone.of + ".";
+                } else {
+                    btn.textContent = "Play today's edition";
+                    btn.disabled = !state.key;
+                    hint.hidden = Boolean(state.key);
+                    line.hidden = true;
+                }
+
+                var list = $("archiveList");
+                list.innerHTML = "";
+                for (var back = 1; back <= 6; back++) {
+                    var iso = shiftIso(state.today, -back);
+                    var b = document.createElement("button");
+                    b.type = "button";
+                    b.className = "arch";
+                    var rec = played[iso];
+                    var d = dateOf(iso);
+                    b.innerHTML = d.getDate() + " " + MO[d.getMonth()].charAt(0) + MO[d.getMonth()].slice(1).toLowerCase() + (rec ? "<b>" + rec.total + "</b>" : "");
+                    b.title = prettyDate(iso) + (rec ? " · " + rec.total + "/500" : " · not played yet");
+                    (function (day) {
+                        b.addEventListener("click", function () {
+                            if (!state.key) { toast("Connect Pollinations first — top right."); return; }
+                            var p = loadPlayed();
+                            if (p[day]) { renderResult(p[day]); show("result"); }
+                            else startEdition(day);
+                        });
+                    })(iso);
+                    list.appendChild(b);
+                }
+            }
+
+            $("playBtn").addEventListener("click", function () {
+                if (!state.key) { toast("Connect Pollinations first — top right."); return; }
+                var p = loadPlayed();
+                if (p[state.today]) { renderResult(p[state.today]); show("result"); }
+                else startEdition(state.today);
+            });
+            $("homeBtn").addEventListener("click", function () { renderLobby(); show("lobby"); });
+
+            /* ============================================================
+               START AN EDITION
+               ============================================================ */
+            async function startEdition(iso) {
+                state.edition = iso;
+                state.answers = [];
+                state.idx = 0;
+                state.result = null;
+                state.questions = null;
+                state.crowd = null;
+                state.crowdPromise = null;
+
+                show("load");
+                stageReset();
+                $("loadDate").textContent = prettyDate(iso).toUpperCase();
+                $("loadTitle").textContent = "Drafting today's edition…";
+                stage("draft", "active");
+
+                var ed = loadEd(iso);
+                var needQuestions = !(ed && Array.isArray(ed.questions) && ed.questions.length === 5);
+                try {
+                    if (needQuestions) {
+                        var qs = await fetchQuestions(iso);
+                        if (!qs || qs.length < 5) throw new AppError("Today's questions did not come through cleanly. Please try again.");
+                        ed = { questions: qs, crowd: null };
+                        saveEd(iso, ed);
+                    }
+                    state.questions = ed.questions;
+                    if (ed.crowd && ed.crowd.length === CROWD.length) {
+                        state.crowd = ed.crowd;
+                        state.crowdPromise = Promise.resolve(ed.crowd);
+                    } else {
+                        var box = ed;
+                        state.crowdPromise = fetchCrowd(iso, ed.questions).then(function (c) {
+                            box.crowd = c;
+                            saveEd(iso, box);
+                            state.crowd = c;
+                            return c;
+                        });
+                        state.crowdPromise.catch(function () { /* surfaced when the player finishes */ });
+                    }
+                } catch (err) {
+                    loadFail(err, function () { startEdition(iso); });
+                    return;
+                }
+                renderQuestion(true);
+                show("play");
+            }
+
+            /* ============================================================
+               PLAY
+               ============================================================ */
+            function renderQuestion(first) {
+                var i = state.idx, q = state.questions[i];
+                $("qTopic").textContent = q.topic;
+                $("qText").textContent = q.text;
+                $("qCounter").textContent = "QUESTION " + (i + 1) + " / " + state.questions.length;
+                var ticks = $("ticks");
+                ticks.innerHTML = "";
+                for (var k = 0; k < state.questions.length; k++) {
+                    var el = document.createElement("i");
+                    if (k < i) el.className = "done";
+                    else if (k === i) el.className = "now";
+                    ticks.appendChild(el);
+                }
+                var inp = $("answerInput");
+                inp.value = "";
+                $("charCount").textContent = "0/" + MAX_LEN;
+                var wrap = $("qwrap");
+                wrap.classList.remove("pop");
+                if (!first) { void wrap.offsetWidth; wrap.classList.add("pop"); }
+                setTimeout(function () { try { inp.focus(); } catch (e) { /* ignore */ } }, 60);
+            }
+
+            $("answerInput").addEventListener("input", function () {
+                var v = $("answerInput").value;
+                $("charCount").textContent = v.length + "/" + MAX_LEN;
+            });
+
+            function lockAnswer() {
+                var v = $("answerInput").value.replace(/\s+/g, " ").trim();
+                if (!v) {
+                    var f = $("field");
+                    f.classList.remove("shake");
+                    void f.offsetWidth;
+                    f.classList.add("shake");
+                    toast("Type an answer — or pass if you'd rather not guess.");
+                    return;
+                }
+                state.answers[state.idx] = v.slice(0, MAX_LEN);
+                advance();
+            }
+            function pass() {
+                state.answers[state.idx] = "";
+                advance();
+            }
+            function advance() {
+                state.idx++;
+                if (state.idx < state.questions.length) renderQuestion(false);
+                else finish();
+            }
+            $("answerForm").addEventListener("submit", function (e) { e.preventDefault(); lockAnswer(); });
+            $("passBtn").addEventListener("click", pass);
+
+            /* ============================================================
+               FINISH → JUDGE → RESULT
+               ============================================================ */
+            async function finish() {
+                show("load");
+                stageReset();
+                $("loadDate").textContent = prettyDate(state.edition).toUpperCase();
+                $("loadTitle").textContent = "The crowd is answering…";
+                stage("draft", "done");
+                stage("crowd", "active");
+
+                try {
+                    await state.crowdPromise;
+                } catch (err) {
+                    loadFail(err, finish);
+                    return;
+                }
+
+                stage("crowd", "done");
+                stage("judge", "active");
+                $("loadTitle").textContent = "Fact-checking every answer…";
+
+                var packs;
+                try {
+                    packs = await Promise.all(state.questions.map(function (q, i) {
+                        var items = state.crowd.map(function (c) { return c.answers[i]; });
+                        var mine = (state.answers[i] || "").trim();
+                        var myIndex = -1;
+                        if (mine) { myIndex = items.length; items.push(mine); }
+                        return judgeOne(q.text, items, seedOf(state.edition) + 101 + i * 7).then(function (v) {
+                            return { items: items, v: v, myIndex: myIndex };
+                        });
+                    }));
+                } catch (err) {
+                    loadFail(err, finish);
+                    return;
+                }
+
+                var results = state.questions.map(function (q, i) { return scoreOne(q, i, packs[i]); });
+
+                var playerTotal = results.reduce(function (s, r) { return s + r.myPoints; }, 0);
+                var table = [{ name: "You", total: playerTotal, you: true }];
+                state.crowd.forEach(function (c, ci) {
+                    var t = results.reduce(function (s, r) { return s + (r.memberPts[ci] || 0); }, 0);
+                    table.push({ name: CROWD[ci].name, total: t, you: false });
+                });
+                table.sort(function (a, b) { return b.total - a.total || (a.you ? -1 : b.you ? 1 : 0); });
+                var rank = 1;
+                table.forEach(function (r, i) { if (r.you) rank = i + 1; });
+
+                var result = {
+                    edition: state.edition,
+                    answers: state.answers.slice(),
+                    total: playerTotal,
+                    rank: rank,
+                    of: table.length,
+                    table: table,
+                    cards: results.map(function (r) {
+                        return {
+                            topic: r.q.topic, text: r.q.text,
+                            myAnswer: r.myAnswer, myOk: r.myOk, myPoints: r.myPoints,
+                            invalid: r.invalid,
+                            groups: r.groups.map(function (g) { return { label: g.label, size: g.size, points: g.points, mine: g.mine }; })
+                        };
+                    }),
+                    ts: Date.now()
+                };
+                var played = loadPlayed();
+                played[state.edition] = result;
+                savePlayed(played);
+
+                renderResult(result);
+                show("result");
+            }
+
+            /* ============================================================
+               RESULT RENDERING
+               ============================================================ */
+            function groupColor(pts) {
+                if (pts >= 100) return "#c9f75a";
+                if (pts >= 50) return "#5fe3c4";
+                if (pts >= 30) return "#ffb454";
+                return "#ff6b8b";
+            }
+            function rankTag(r) {
+                if (r.total <= 0) return "Nothing landed. Tomorrow is a fresh edition.";
+                if (r.rank === 1) return "Rarest mind of the edition.";
+                if (r.rank <= 3) return "Dangerously uncommon.";
+                if (r.rank <= 6) return "A respectable read on the room.";
+                return "The herd got you this time.";
+            }
+
+            function renderResult(r) {
+                state.result = r;
+                $("resDate").textContent = prettyDate(r.edition).toUpperCase();
+                $("resTotal").textContent = r.total;
+                $("resRank").textContent = ordinal(r.rank) + " of " + r.of;
+                $("resTag").textContent = rankTag(r);
+
+                var host = $("resCards");
+                host.innerHTML = "";
+                r.cards.forEach(function (c, i) {
+                    var maxSize = 1;
+                    c.groups.forEach(function (g) { if (g.size > maxSize) maxSize = g.size; });
+                    var cls, ptsTxt, ansTxt;
+                    if (!c.myAnswer) { cls = "pass"; ptsTxt = "0"; ansTxt = "You passed"; }
+                    else if (c.myOk) { cls = "ok"; ptsTxt = "+" + c.myPoints; ansTxt = c.myAnswer; }
+                    else { cls = "bad"; ptsTxt = "+0"; ansTxt = c.myAnswer; }
+
+                    var html = '<article class="rcard glass">';
+                    html += '<div class="rc-top"><span class="mono">Q' + (i + 1) + ' · ' + esc(String(c.topic).toUpperCase()) + '</span><span class="mono">' + (c.groups.length ? c.groups.length + (c.groups.length === 1 ? " valid answer" : " valid answers") : "no valid answers") + '</span></div>';
+                    html += '<h3 class="rc-q">' + esc(c.text) + '</h3>';
+                    html += '<div class="rc-you ' + cls + '"><span class="lbl">' + (cls === "pass" ? "PASSED" : cls === "bad" ? "RULED OUT" : "YOUR ANSWER") + '</span><span class="ans">' + esc(ansTxt) + '</span><span class="pts">' + ptsTxt + '</span></div>';
+
+                    if (c.groups.length) {
+                        html += '<ul class="groups">';
+                        c.groups.forEach(function (g) {
+                            var col = groupColor(g.points);
+                            var w = Math.max(8, Math.round((g.size / maxSize) * 100));
+                            html += '<li class="grp' + (g.mine ? " mine" : "") + (g.size === 1 ? " rarest" : "") + '" style="--c:' + col + '">';
+                            html += '<span class="g-name">' + esc(g.label) + (g.mine ? '<span class="you">YOU</span>' : "") + '</span>';
+                            html += '<span class="g-size">×' + g.size + '</span>';
+                            html += '<i class="g-bar"><b style="width:' + w + '%"></b></i>';
+                            html += '<span class="g-pts">' + g.points + ' each</span>';
+                            html += '</li>';
+                        });
+                        html += '</ul>';
+                    }
+                    if (c.invalid > 0) {
+                        html += '<p class="rc-foot">' + c.invalid + (c.invalid === 1 ? " answer was" : " answers were") + ' ruled out as wrong or too vague.</p>';
+                    }
+                    html += '</article>';
+                    host.insertAdjacentHTML("beforeend", html);
+                });
+
+                var tb = $("resTable");
+                tb.innerHTML = "";
+                r.table.forEach(function (row, i) {
+                    var w = Math.max(2, Math.round((row.total / 500) * 100));
+                    var col = row.you ? "#c9f75a" : "rgba(255,255,255,.3)";
+                    tb.insertAdjacentHTML("beforeend",
+                        '<div class="trow' + (row.you ? " you" : "") + '">' +
+                        '<span class="pos">' + (i + 1) + '</span>' +
+                        '<span class="who"><span class="nm">' + esc(row.name) + '</span><span class="tb"><b style="width:' + w + '%;background:' + col + '"></b></span></span>' +
+                        '<span class="tt">' + row.total + '</span>' +
+                        '</div>');
+                });
+            }
+
+            /* ============================================================
+               SHARE
+               ============================================================ */
+            function shareText(r) {
+                var sq = r.cards.map(function (c) {
+                    return c.myPoints >= 100 ? "🟩" : c.myPoints >= 50 ? "🟨" : c.myPoints > 0 ? "🟧" : "⬛";
+                }).join(" ");
+                return "Unherd · " + shortDate(r.edition) + " " + dateOf(r.edition).getFullYear() + "\n" +
+                    sq + "\n" +
+                    r.total + "/500 · " + ordinal(r.rank) + " of " + r.of + "\n" +
+                    "https://baimoyan2005.github.io/unherd/";
+            }
+            $("copyBtn").addEventListener("click", function () {
+                if (!state.result) return;
+                var text = shareText(state.result);
+                function done() { toast("Result copied — go make someone feel common."); }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
+                } else { fallbackCopy(text); done(); }
+            });
+            function fallbackCopy(text) {
+                var ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+                document.body.removeChild(ta);
+            }
+
+            /* ============================================================
+               BOOT
+               ============================================================ */
+            readKey();
+            renderLobby();
+            syncConn();
+        })();
+    </script>
+</body>
+</html>
