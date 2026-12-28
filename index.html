@@ -637,8 +637,11 @@
                     if (res.status === 401 || res.status === 403) {
                         throw new AppError("Your Pollinations connection was rejected or expired. Reconnect your account in the top right, then try again.");
                     }
-                    if (res.status === 402 || res.status === 429) {
+                    if (res.status === 402) {
                         throw new AppError("Your Pollinations balance could not cover this round. Top up or reconnect your account, then try again.");
+                    }
+                    if (res.status === 429) {
+                        throw new AppError("Pollinations is rate-limiting this connection right now (too many requests). Wait a few seconds, then try again.");
                     }
                     if (!res.ok) {
                         lastErr = new Error("HTTP " + res.status);
@@ -656,7 +659,7 @@
             }
 
             async function jsonCall(messages, opt, validate) {
-                for (var attempt = 0; attempt < 2; attempt++) {
+                for (var attempt = 0; attempt < 3; attempt++) {
                     var raw = await call(messages, { seed: opt.seed + attempt, temperature: opt.temperature, maxTokens: opt.maxTokens });
                     var obj;
                     try { obj = grabJson(raw); } catch (e) { continue; }
@@ -773,6 +776,22 @@
                 );
             }
 
+            // Starts one crowd request and remembers it. If it fails, the slot is cleared so a retry
+            // begins a fresh request instead of awaiting the same failed promise forever.
+            function startCrowd(iso, ed) {
+                var p = fetchCrowd(iso, ed.questions).then(function (c) {
+                    ed.crowd = c;
+                    saveEd(iso, ed);
+                    state.crowd = c;
+                    return c;
+                }, function (err) {
+                    if (state.crowdPromise === p) state.crowdPromise = null;
+                    throw err;
+                });
+                state.crowdPromise = p;
+                return p;
+            }
+
             async function judgeOne(qtext, items, seed) {
                 var verdicts = await jsonCall(
                     [{ role: "system", content: JUDGE_SYS }, { role: "user", content: judgeUser(qtext, items) }],
@@ -783,11 +802,12 @@
                         o.verdicts.forEach(function (v) {
                             if (!v || typeof v.i !== "number") return;
                             var i = Math.round(v.i);
-                            if (i < 0 || i >= items.length) return;
+                            if (i < 0 || i >= items.length || out[i]) return;
                             out[i] = { ok: v.ok === true, key: String(v.key == null ? "" : v.key) };
                             got++;
                         });
-                        return got >= Math.max(1, items.length - 1) ? out : null;
+                        // Every answer needs its own verdict; a missing one must never count as correct.
+                        return got === items.length ? out : null;
                     }
                 );
                 return verdicts;
@@ -806,7 +826,8 @@
             function scoreOne(q, i, pack) {
                 var items = pack.items, raw = pack.v, myIndex = pack.myIndex;
                 var verdicts = items.map(function (txt, k) {
-                    var e = raw[k] || { ok: true, key: "" };
+                    var e = raw[k];
+                    if (!e) return { ok: false, key: "", text: txt };
                     return { ok: !!e.ok, key: normKey(e.key, txt), text: txt };
                 });
 
@@ -973,14 +994,7 @@
                         state.crowd = ed.crowd;
                         state.crowdPromise = Promise.resolve(ed.crowd);
                     } else {
-                        var box = ed;
-                        state.crowdPromise = fetchCrowd(iso, ed.questions).then(function (c) {
-                            box.crowd = c;
-                            saveEd(iso, box);
-                            state.crowd = c;
-                            return c;
-                        });
-                        state.crowdPromise.catch(function () { /* surfaced when the player finishes */ });
+                        startCrowd(iso, ed).catch(function () { /* surfaced when the player finishes */ });
                     }
                 } catch (err) {
                     loadFail(err, function () { startEdition(iso); });
@@ -1057,7 +1071,13 @@
                 stage("crowd", "active");
 
                 try {
-                    await state.crowdPromise;
+                    if (!state.crowd) {
+                        if (!state.crowdPromise) {
+                            var edNow = loadEd(state.edition) || { questions: state.questions, crowd: null };
+                            startCrowd(state.edition, edNow);
+                        }
+                        await state.crowdPromise;
+                    }
                 } catch (err) {
                     loadFail(err, finish);
                     return;
